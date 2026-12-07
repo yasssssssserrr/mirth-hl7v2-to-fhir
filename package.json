@@ -7,7 +7,7 @@
   "author": "Yasser Ibourk",
   "engines": { "node": ">=20" },
   "scripts": {
-    "test": "node --test test/",
+    "test": "node --test \"test/*.test.js\"",
     "build:channel": "node scripts/build-channel.js",
     "check:channel": "node scripts/build-channel.js --check",
     "bundles": "node scripts/to-bundles.js"
