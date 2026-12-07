@@ -117,7 +117,7 @@ CI fails when the committed XML does not match `src/`.
 
 ## Limits
 
-- Synthetic data only. The facility name, assigning authority and code systems are made up (`https://example.org/fhir/sid/...`); a real deployment replaces them with its own OIDs or URIs.
+- Synthetic data only. The facility name, assigning authority and code systems are made up (`urn:sid:<authority>:mrn` and similar); a real deployment replaces them with its own OIDs or URIs.
 - Three message types, three resource types. Other triggers (`A04`, `A08`, merges), and `OBX` value types beyond NM, ST, TX, CWE, CE and CNE are rejected, not guessed. `PV1` locations, attending physicians, `OBR` as `ServiceRequest` or `DiagnosticReport`, specimens and phone numbers are not mapped.
 - Observation codes are passed through. Only the CWE.3 names `LN`, `SCT`, `SNM3` and `UCUM` become code system URIs; any other code gets a local system of the sender. There is no translation of local lab codes to LOINC (the [hl7v2-fhir-omop-pipeline](https://github.com/yasssssssserrr/hl7v2-fhir-omop-pipeline) does that with a reviewed mapping table, and [fhir-terminology-service](https://github.com/yasssssssserrr/fhir-terminology-service) serves it).
 - A v2 time without a UTC offset is read as UTC (`Z`); a fixed offset can be set in [`src/mirth-step.js`](src/mirth-step.js), but there is no time zone with daylight saving time. Numbers lose trailing zeros (`5.0` is stored as `5`).

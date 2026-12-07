@@ -29,7 +29,7 @@ test('ADT^A01 gives a transaction Bundle with Patient and Encounter, both PUT', 
   assert.equal(patient.gender, 'female');
   assert.deepEqual(patient.address, [{ line: ['Musterweg 1'], city: 'Hamburg', state: 'HH', postalCode: '20095', country: 'DE' }]);
   assert.deepEqual(patient.identifier, [{
-    system: 'https://example.org/fhir/sid/klinikum-a/mrn', value: 'A0001234',
+    system: 'urn:sid:klinikum-a:mrn', value: 'A0001234',
     type: { coding: [{ system: 'http://terminology.hl7.org/CodeSystem/v2-0203', code: 'MR' }] },
   }]);
   const [encounter] = resources(bundle, 'Encounter');
@@ -75,8 +75,8 @@ test('Observation time is OBX-14, or OBR-7 when OBX-14 is empty', () => {
 test('string and coded OBX values; a local code gets the sender local code system', () => {
   const [, , , note, colour] = resources(map('02-oru-r01-lab-results.hl7'), 'Observation');
   assert.equal(note.valueString, 'Probe leicht lipaemisch');
-  assert.deepEqual(note.code.coding[0], { system: 'https://example.org/fhir/sid/klinikum-a/lab-codes', code: 'ZZ-NOTE', display: 'Kommentar' });
-  assert.deepEqual(colour.valueCodeableConcept, { coding: [{ system: 'https://example.org/fhir/sid/klinikum-a/lab-codes', code: 'YE', display: 'Gelb' }] });
+  assert.deepEqual(note.code.coding[0], { system: 'urn:sid:klinikum-a:lab-codes', code: 'ZZ-NOTE', display: 'Kommentar' });
+  assert.deepEqual(colour.valueCodeableConcept, { coding: [{ system: 'urn:sid:klinikum-a:lab-codes', code: 'YE', display: 'Gelb' }] });
 });
 
 test('mapping a message twice gives identical ids and content (idempotent PUT)', () => {

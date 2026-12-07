@@ -69,7 +69,8 @@
 
 var V2ToFhir = (function () {
   var FULL_URL_BASE = 'https://example.org/fhir/';
-  var SID_BASE = FULL_URL_BASE + 'sid/';
+  // choice: identifier and local code systems are urn:sid:&lt;authority&gt;:&lt;kind&gt;; the validator rejects example.org URLs
+  var SID_BASE = 'urn:sid:';
   var ACT_CODE = 'http://terminology.hl7.org/CodeSystem/v3-ActCode';
   var V2_0004 = 'http://terminology.hl7.org/CodeSystem/v2-0004';
   var V2_0203 = 'http://terminology.hl7.org/CodeSystem/v2-0203';
@@ -257,7 +258,7 @@ var V2ToFhir = (function () {
 
   // CX -&gt; Identifier (IG datatype-cx-to-identifier): CX.1 value, CX.4 assigning authority as system, CX.5 type
   function identifier(comps, authority, kind) {
-    var id = { system: SID_BASE + slug(authority, 'assigning authority') + '/' + kind, value: comp(comps, 1) };
+    var id = { system: SID_BASE + slug(authority, 'assigning authority') + ':' + kind, value: comp(comps, 1) };
     if (comp(comps, 5)) {
       id.type = { coding: [{ system: V2_0203, code: comp(comps, 5) }] };
     }
@@ -352,7 +353,7 @@ var V2ToFhir = (function () {
       throw new Error('PID-3 and PID-2 are empty: the patient has no identifier');
     }
     // choice: the id comes from the first identifier, so one patient keeps one id across messages
-    var authority = identifiers[0].system.substring(SID_BASE.length).split('/')[0];
+    var authority = identifiers[0].system.substring(SID_BASE.length).split(':')[0];
     var patient = { resourceType: 'Patient', id: resourceId([authority, identifiers[0].value], 'patient id'),
       identifier: identifiers };
 
@@ -473,7 +474,7 @@ var V2ToFhir = (function () {
     if (sub) {
       key.push(sub);
     }
-    var localSystem = SID_BASE + ctx.authority + '/lab-codes';
+    var localSystem = SID_BASE + ctx.authority + ':lab-codes';
     var code = codeableConcept(field(msg, obx, 3), localSystem);
     if (!code) {
       throw new Error('OBX-3 (observation identifier) is empty');

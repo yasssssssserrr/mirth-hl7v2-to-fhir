@@ -79,6 +79,6 @@ Mirth 4.5.2 is pinned rather than `latest`: it is the newest release in the publ
 
 - TLS and authentication on the MLLP listener, on Mirth's API (change `admin`/`admin`, use the HTTPS certificate of your own) and on the FHIR server.
 - A production database for Mirth instead of Derby, message pruning, and `removeContentOnCompletion` or encryption for stored messages, because they contain patient data.
-- Real identifier systems and code systems instead of `https://example.org/fhir/sid/...`, and the sender's time zone handling (a fixed offset today).
+- Real identifier systems and code systems instead of `urn:sid:...`, and the sender's time zone handling (a fixed offset today).
 - Monitoring of channel errors: a message in `ERROR` is only visible in the Administrator.
 - Profiles: validation here is base R4; a German deployment would add the MII or ISiK profiles on top.
