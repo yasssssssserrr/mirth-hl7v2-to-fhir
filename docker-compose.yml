@@ -1,0 +1,42 @@
+# docker compose up --build
+#   hapi      http://localhost:8080/fhir   HAPI FHIR R4 (open, filled by the channel)
+#   mirth     https://localhost:8443       Mirth Connect 4.5.2 administration API; MLLP listener on 6661
+#   deploy    imports and deploys the channel, then exits
+#   sender    sends the synthetic messages in messages/ to the listener, then exits
+name: mirth-hl7v2-to-fhir
+
+services:
+  hapi:
+    image: hapiproject/hapi:v9.0.0-1
+    ports:
+      - "8080:8080"
+
+  mirth:
+    image: nextgenhealthcare/connect:4.5.2
+    ports:
+      - "8443:8443"
+      - "6661:6661"
+
+  deploy:
+    image: curlimages/curl:8.11.1
+    depends_on:
+      - mirth
+      - hapi
+    volumes:
+      - ./channels:/channels:ro
+      - ./scripts/deploy-channel.sh:/deploy-channel.sh:ro
+    entrypoint: ["sh", "/deploy-channel.sh"]
+    environment:
+      MIRTH_URL: https://mirth:8443
+      FHIR_URL: http://hapi:8080/fhir
+
+  sender:
+    image: node:22-alpine
+    depends_on:
+      deploy:
+        condition: service_completed_successfully
+    working_dir: /app
+    volumes:
+      - ./messages:/app/messages:ro
+      - ./scripts/send-hl7.js:/app/send-hl7.js:ro
+    command: ["node", "send-hl7.js", "mirth", "6661", "messages"]

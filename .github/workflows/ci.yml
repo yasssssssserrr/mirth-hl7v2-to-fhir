@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  # HAPI FHIR validator, pinned
+  VALIDATOR_VERSION: 7.0.9
+
+jobs:
+  test:
+    name: Tests, channel XML and FHIR validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: npm test
+      - name: The channel XML is built from src/
+        run: npm run check:channel
+      - name: Map every synthetic message to a Bundle
+        run: npm run bundles
+      - uses: actions/cache@v6
+        with:
+          path: |
+            validator_cli.jar
+            ~/.fhir
+          key: hapi-validator-${{ env.VALIDATOR_VERSION }}
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Validate every Bundle and its resources against FHIR R4 (HAPI FHIR validator)
+        shell: bash
+        run: |
+          [ -f validator_cli.jar ] || curl -sfL -o validator_cli.jar \
+            "https://github.com/hapifhir/org.hl7.fhir.core/releases/download/${VALIDATOR_VERSION}/validator_cli.jar"
+          # -tx n/a: no terminology server, so codes (LOINC, UCUM) are not looked up. Warnings are expected
+          # (no narrative, no performer); errors fail the step through the exit code and the report.
+          java -jar validator_cli.jar out/bundles/*.json -version 4.0.1 -tx n/a | tee validation.txt
+          ! grep -q -E '^[[:space:]]*Error @' validation.txt
+
+  compose:
+    name: Docker Compose (Mirth Connect and HAPI FHIR, end to end)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Start HAPI and Mirth, deploy the channel, send the synthetic messages
+        run: |
+          docker compose up --detach
+          for i in $(seq 120); do
+            state=$(docker inspect -f '{{.State.Status}} {{.State.ExitCode}}' mirth-hl7v2-to-fhir-sender-1 2>/dev/null || echo waiting)
+            echo "sender: $state"
+            case "$state" in "exited 0") break;; "exited "*) docker compose logs; exit 1;; esac
+            sleep 5
+          done
+          [ "$state" = "exited 0" ]
+          docker compose logs sender
+      - name: Every message was acknowledged with AA, and FHIR holds the resources
+        run: |
+          [ "$(docker compose logs sender | grep -c ': AA')" = 5 ]
+          fhir=http://localhost:8080/fhir
+          count() { curl -sf "$fhir/$1?_summary=count" | jq .total; }
+          echo "Patient=$(count Patient) Encounter=$(count Encounter) Observation=$(count Observation)"
+          [ "$(count Patient)" = 2 ] && [ "$(count Encounter)" = 1 ] && [ "$(count Observation)" = 5 ]
+          # discharge finished the Encounter, the corrected potassium replaced the first result
+          curl -sf "$fhir/Encounter/klinikum-a-vn0001" | jq -e '.status == "finished"'
+          curl -sf "$fhir/Observation/klinikum-a-lab7001-2" | jq -e '.status == "corrected" and .valueQuantity.value == 5'
+      - name: Sending everything again changes nothing (idempotent PUT)
+        run: |
+          node scripts/send-hl7.js localhost 6661 messages
+          fhir=http://localhost:8080/fhir
+          count() { curl -sf "$fhir/$1?_summary=count" | jq .total; }
+          [ "$(count Patient)" = 2 ] && [ "$(count Encounter)" = 1 ] && [ "$(count Observation)" = 5 ]
+      - name: Messages that cannot be mapped get an AE
+        run: node scripts/send-hl7.js --expect AE localhost 6661 messages/invalid
+      - if: failure()
+        run: docker compose logs

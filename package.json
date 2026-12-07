@@ -1,0 +1,15 @@
+{
+  "name": "mirth-hl7v2-to-fhir",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Mirth Connect channel pack: HL7 v2 ADT and ORU over MLLP to FHIR R4 on a HAPI FHIR server",
+  "license": "MIT",
+  "author": "Yasser Ibourk",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test test/",
+    "build:channel": "node scripts/build-channel.js",
+    "check:channel": "node scripts/build-channel.js --check",
+    "bundles": "node scripts/to-bundles.js"
+  }
+}
