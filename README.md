@@ -62,13 +62,13 @@ npm test            # unit tests on the synthetic messages
 npm run bundles     # writes out/bundles/*.json, one transaction Bundle per message
 ```
 
-Node 20 or newer, no dependencies. The tests cover each message type, the table mappings, time stamps with and without offsets, idempotent ids, corrected results, the rejected messages, and that the mapping file stays ES5 (the Mirth transformer runs on Rhino).
+Node 22 or newer (the test script passes a glob to `node --test`), no dependencies. The tests cover each message type, the table mappings, time stamps with and without offsets, idempotent ids, corrected results, the rejected messages, and that the mapping file stays ES5 (the Mirth transformer runs on Rhino).
 
 ## What it maps
 
 | Message | Resources in the Bundle |
 |---|---|
-| `ADT^A01` | `Patient` from PID, `Encounter` from PV1 (in progress) |
+| `ADT^A01` | `Patient` from PID, `Encounter` from PV1 (in progress; planned for patient class `P`) |
 | `ADT^A03` | `Patient`, `Encounter` (finished, period end from PV1-45) |
 | `ORU^R01` | `Patient`, `Encounter` (when PV1 has a visit number) and one `Observation` per OBX |
 
@@ -78,14 +78,14 @@ The field mapping follows the IG's segment and table ConceptMaps (`segment-pid-t
 |---|---|
 | PID-3 (PID-2 if empty), CX.1 / CX.4 / CX.5 | `Patient.identifier` value, system, type; `Patient.id` is `<authority>-<id>` |
 | PID-5, PID-7, PID-8, PID-11, PID-29/30 | `name`, `birthDate`, `gender` (table 0001), `address`, `deceased[x]` |
-| PV1-2, PV1-19, PV1-44/45 | `Encounter.class` (table 0004 to v3-ActCode), `identifier` and `id`, `period` |
+| PV1-2, PV1-19, PV1-44/45 | `Encounter.class` (table 0004: E, I, O, P to v3-ActCode; R, B, C, N, U keep their v2 code), `identifier` and `id`, `period` |
 | OBX-3, OBX-5/6 | `Observation.code`; `valueQuantity` (NM, with the OBX-6 unit), `valueString` (ST, TX), `valueCodeableConcept` (CWE, CE, CNE) |
 | OBX-7, OBX-8, OBX-11 | `referenceRange.text`, `interpretation` (table 0078), `status` (table 0085) |
 | OBX-14, OBR-7 | `effectiveDateTime` (OBR-7 when OBX-14 is empty) |
 
 Resource ids are built from the sender's identifiers (`klinikum-a-a0001234`, `klinikum-a-vn0001`, `klinikum-a-lab7001-2`), so the same message always produces the same ids and a corrected result (OBX-11 `C`) replaces the original.
 
-**ACK.** The listener answers after the FHIR server did: `AA` when the Bundle was accepted, `AE` when the message cannot be mapped (the errored message in the Mirth Administrator shows why) or the FHIR server rejects it. Nothing is acknowledged before it is stored.
+**ACK.** The listener answers after the FHIR server did: `AA` when the Bundle was accepted, `AE` when the message cannot be mapped (the errored message in the Mirth Administrator shows why) or the FHIR server rejects it. Nothing is acknowledged before it is stored. The tests and CI cover the `AE` for messages that cannot be mapped; the `AE` for a Bundle the FHIR server rejects comes from the channel settings and is not tested.
 
 ## Connecting the exercise repos
 

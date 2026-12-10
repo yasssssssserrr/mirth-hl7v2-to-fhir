@@ -5,7 +5,7 @@
   "description": "Mirth Connect channel pack: HL7 v2 ADT and ORU over MLLP to FHIR R4 on a HAPI FHIR server",
   "license": "MIT",
   "author": "Yasser Ibourk",
-  "engines": { "node": ">=20" },
+  "engines": { "node": ">=22" },
   "scripts": {
     "test": "node --test \"test/*.test.js\"",
     "build:channel": "node scripts/build-channel.js",
